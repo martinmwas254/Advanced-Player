@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Video Player</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+            gap: 20px;
+            padding: 20px;
+        }
+
+        .sidebar {
+            width: 350px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(31, 38, 135, 0.37);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            overflow-y: auto;
+        }
+
+        .main-content {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 8px 32px rgba(31, 38, 135, 0.37);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .controls {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .btn:hover::before {
+            left: 100%;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .folder-list {
+            margin-bottom: 20px;
+        }
+
+        .folder-item {
+            background: #f8f9fa;
+            margin: 8px 0;
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-left: 4px solid #667eea;
+            position: relative;
+        }
+
+        .folder-item:hover {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+
+        .folder-item.active {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .folder-name {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .video-count {
+            font-size: 12px;
+            opacity: 0.7;
+        }
+
+        .video-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .video-item {
+            background: #f8f9fa;
+            margin: 8px 0;
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .video-item:hover {
+            background: #e9ecef;
+            transform: scale(1.02);
+        }
+
+        .video-item.playing {
+            background: linear-gradient(45deg, #28a745, #20c997);
+            color: white;
+        }
+
+        .video-thumbnail {
+            width: 60px;
+            height: 40px;
+            background: #dee2e6;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .video-info {
+            flex: 1;
+        }
+
+        .video-name {
+            font-weight: 600;
+            font-size: 14px;
+            margin-bottom: 2px;
+        }
+
+        .video-duration {
+            font-size: 12px;
+            opacity: 0.7;
+        }
+
+        .player-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #000;
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .video-player {
+            width: 100%;
+            height: 100%;
+            outline: none;
+        }
+
+        .no-video {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 18px;
+            text-align: center;
+        }
+
+        .current-video-info {
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 15px;
+            margin-top: 10px;
+            border-radius: 8px;
+        }
+
+        .video-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .video-details {
+            font-size: 14px;
+            opacity: 0.8;
+        }
+
+        .folder-input {
+            width: 200px;
+            padding: 8px 12px;
+            border: 2px solid #dee2e6;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+
+        .folder-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .delete-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-left: auto;
+        }
+
+        .delete-btn:hover {
+            background: #c82333;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 15px;
+            color: #495057;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 8px;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #6c757d;
+            font-style: italic;
+            padding: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+                height: auto;
+            }
+            
+            .sidebar {
+                width: 100%;
+                height: auto;
+            }
+            
+            .player-container {
+                height: 300px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="sidebar">
+            <div class="controls">
+                <button class="btn" onclick="document.getElementById('video-input').click()">
+                    📹 Add Videos
+                </button>
+                <input type="file" id="video-input" class="file-input" multiple accept="video/*">
+                
+                <input type="text" id="folder-input" class="folder-input" placeholder="Folder name">
+                <button class="btn" onclick="createFolder()">📁 Create Folder</button>
+            </div>
+
+            <div class="folder-section">
+                <h3 class="section-title">📂 Folders</h3>
+                <div id="folder-list" class="folder-list"></div>
+            </div>
+
+            <div class="video-section">
+                <h3 class="section-title">🎬 Videos</h3>
+                <div id="video-list" class="video-list"></div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="player-container">
+                <video id="video-player" class="video-player" controls style="display: none;">
+                    Your browser does not support the video tag.
+                </video>
+                <div id="no-video" class="no-video">
+                    <div>
+                        <h3>🎬 Advanced Video Player</h3>
+                        <p>Select a video from the sidebar to start playing</p>
+                        <p style="margin-top: 10px; font-size: 14px;">Supports 1080p HD playback</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="current-video-info" class="current-video-info" style="display: none;">
+                <div class="video-title" id="current-title"></div>
+                <div class="video-details" id="current-details"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class VideoPlayer {
+            constructor() {
+                this.videos = [];
+                this.folders = [{ name: 'All Videos', id: 'all', videos: [] }];
+                this.currentFolder = 'all';
+                this.currentVideo = null;
+                this.init();
+            }
+
+            init() {
+                document.getElementById('video-input').addEventListener('change', (e) => {
+                    this.handleVideoUpload(e);
+                });
+
+                document.getElementById('folder-input').addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        this.createFolder();
+                    }
+                });
+
+                this.renderFolders();
+                this.renderVideos();
+            }
+
+            handleVideoUpload(event) {
+                const files = Array.from(event.target.files);
+                files.forEach(file => {
+                    if (file.type.startsWith('video/')) {
+                        const videoUrl = URL.createObjectURL(file);
+                        const video = {
+                            id: Date.now() + Math.random(),
+                            name: file.name,
+                            url: videoUrl,
+                            size: file.size,
+                            type: file.type,
+                            duration: '00:00',
+                            folder: this.currentFolder
+                        };
+
+                        this.videos.push(video);
+                        
+                        // Add to current folder
+                        const folder = this.folders.find(f => f.id === this.currentFolder);
+                        if (folder) {
+                            folder.videos.push(video.id);
+                        }
+
+                        // Add to "All Videos" folder if not already there
+                        if (this.currentFolder !== 'all') {
+                            const allFolder = this.folders.find(f => f.id === 'all');
+                            allFolder.videos.push(video.id);
+                        }
+
+                        // Get video duration
+                        const tempVideo = document.createElement('video');
+                        tempVideo.src = videoUrl;
+                        tempVideo.addEventListener('loadedmetadata', () => {
+                            video.duration = this.formatDuration(tempVideo.duration);
+                            this.renderVideos();
+                            this.renderFolders();
+                        });
+                    }
+                });
+
+                this.renderVideos();
+                this.renderFolders();
+                event.target.value = '';
+            }
+
+            createFolder() {
+                const input = document.getElementById('folder-input');
+                const folderName = input.value.trim();
+                
+                if (folderName && !this.folders.find(f => f.name === folderName)) {
+                    const folder = {
+                        id: Date.now().toString(),
+                        name: folderName,
+                        videos: []
+                    };
+                    this.folders.push(folder);
+                    input.value = '';
+                    this.renderFolders();
+                }
+            }
+
+            selectFolder(folderId) {
+                this.currentFolder = folderId;
+                this.renderFolders();
+                this.renderVideos();
+            }
+
+            deleteFolder(folderId) {
+                if (folderId === 'all') return;
+                
+                // Move videos back to "All Videos"
+                const folder = this.folders.find(f => f.id === folderId);
+                if (folder) {
+                    const allFolder = this.folders.find(f => f.id === 'all');
+                    folder.videos.forEach(videoId => {
+                        if (!allFolder.videos.includes(videoId)) {
+                            allFolder.videos.push(videoId);
+                        }
+                        const video = this.videos.find(v => v.id === videoId);
+                        if (video) video.folder = 'all';
+                    });
+                }
+
+                this.folders = this.folders.filter(f => f.id !== folderId);
+                this.currentFolder = 'all';
+                this.renderFolders();
+                this.renderVideos();
+            }
+
+            playVideo(videoId) {
+                const video = this.videos.find(v => v.id === videoId);
+                if (!video) return;
+
+                this.currentVideo = video;
+                const player = document.getElementById('video-player');
+                const noVideo = document.getElementById('no-video');
+                const videoInfo = document.getElementById('current-video-info');
+
+                player.src = video.url;
+                player.style.display = 'block';
+                noVideo.style.display = 'none';
+                videoInfo.style.display = 'block';
+
+                document.getElementById('current-title').textContent = video.name;
+                document.getElementById('current-details').textContent = 
+                    `Duration: ${video.duration} • Size: ${this.formatFileSize(video.size)} • Type: ${video.type}`;
+
+                player.play();
+                this.renderVideos();
+            }
+
+            deleteVideo(videoId) {
+                // Remove from videos array
+                this.videos = this.videos.filter(v => v.id !== videoId);
+                
+                // Remove from all folders
+                this.folders.forEach(folder => {
+                    folder.videos = folder.videos.filter(id => id !== videoId);
+                });
+
+                // Stop playing if this is the current video
+                if (this.currentVideo && this.currentVideo.id === videoId) {
+                    const player = document.getElementById('video-player');
+                    const noVideo = document.getElementById('no-video');
+                    const videoInfo = document.getElementById('current-video-info');
+                    
+                    player.pause();
+                    player.style.display = 'none';
+                    noVideo.style.display = 'block';
+                    videoInfo.style.display = 'none';
+                    this.currentVideo = null;
+                }
+
+                this.renderVideos();
+                this.renderFolders();
+            }
+
+            renderFolders() {
+                const container = document.getElementById('folder-list');
+                container.innerHTML = '';
+
+                this.folders.forEach(folder => {
+                    const folderEl = document.createElement('div');
+                    folderEl.className = `folder-item ${folder.id === this.currentFolder ? 'active' : ''}`;
+                    
+                    folderEl.innerHTML = `
+                        <div class="folder-name">${folder.name}</div>
+                        <div class="video-count">${folder.videos.length} videos</div>
+                        ${folder.id !== 'all' ? '<button class="delete-btn" onclick="event.stopPropagation(); player.deleteFolder(\'' + folder.id + '\')">×</button>' : ''}
+                    `;
+                    
+                    folderEl.addEventListener('click', () => this.selectFolder(folder.id));
+                    container.appendChild(folderEl);
+                });
+            }
+
+            renderVideos() {
+                const container = document.getElementById('video-list');
+                const currentFolder = this.folders.find(f => f.id === this.currentFolder);
+                
+                if (!currentFolder || currentFolder.videos.length === 0) {
+                    container.innerHTML = '<div class="empty-state">No videos in this folder</div>';
+                    return;
+                }
+
+                container.innerHTML = '';
+                
+                currentFolder.videos.forEach(videoId => {
+                    const video = this.videos.find(v => v.id === videoId);
+                    if (!video) return;
+
+                    const videoEl = document.createElement('div');
+                    videoEl.className = `video-item ${this.currentVideo && this.currentVideo.id === video.id ? 'playing' : ''}`;
+                    
+                    videoEl.innerHTML = `
+                        <div class="video-thumbnail">🎬</div>
+                        <div class="video-info">
+                            <div class="video-name">${video.name}</div>
+                            <div class="video-duration">${video.duration} • ${this.formatFileSize(video.size)}</div>
+                        </div>
+                        <button class="delete-btn" onclick="event.stopPropagation(); player.deleteVideo(${video.id})">×</button>
+                    `;
+                    
+                    videoEl.addEventListener('click', () => this.playVideo(video.id));
+                    container.appendChild(videoEl);
+                });
+            }
+
+            formatDuration(seconds) {
+                if (!seconds || isNaN(seconds)) return '00:00';
+                const mins = Math.floor(seconds / 60);
+                const secs = Math.floor(seconds % 60);
+                return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+            }
+
+            formatFileSize(bytes) {
+                if (bytes === 0) return '0 Bytes';
+                const k = 1024;
+                const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+            }
+        }
+
+        // Initialize the video player
+        const player = new VideoPlayer();
+
+        // Make createFolder available globally
+        function createFolder() {
+            player.createFolder();
+        }
+    </script>
+</body>
+</html>
